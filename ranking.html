@@ -587,6 +587,7 @@ const GROUP_COLORS = {
   A: "#c96f00", B: "#2563eb", C: "#0f766e",
   D: "#7c3aed", E: "#be185d", F: "#4b5563",
 };
+const WOMEN_COLOR = "#d6336c";
 const GROUP_ORDER = ["A", "B", "C", "D", "E", "F"];
 let rulesOpen = false;
 
@@ -641,7 +642,9 @@ function renderGroups(res) {
      Przykład: 7× A, 5× B, 1× C → średnia 1,54 → <b>grupa B</b>.<br>
      O kolejności w grupie decyduje <b>suma punktów z rankingu ogólnego</b> (8 najlepszych kolejek z 12) —
      liczą się punkty ze wszystkich występów, niezależnie od grupy.
-     Pierwsze miejsce to <b>mistrz grupy</b>, drugie — <b>wicemistrz</b>.`;
+     Pierwsze miejsce to <b>mistrz grupy</b>, drugie — <b>wicemistrz</b>.<br>
+     <b>Ranking kobiet</b> to dodatkowa klasyfikacja wszystkich zawodniczek (wg tej samej sumy punktów) —
+     każda zawodniczka jest też klasyfikowana w swojej grupie.`;
   area.appendChild(rules);
   tgl.addEventListener("click", () => {
     rulesOpen = !rulesOpen;
@@ -651,17 +654,28 @@ function renderGroups(res) {
   // Karty grup
   const grid = document.createElement("div");
   grid.className = "groups-grid";
-  res.groups.forEach(g => grid.appendChild(mkGroupCard(g)));
+  res.groups.forEach(g => grid.appendChild(mkGroupCard(g.players, {
+    badge: g.group, title: "Grupa " + g.group,
+    color: GROUP_COLORS[g.group] || RANKING_COLOR,
+  })));
+  // Ranking kobiet — ostatnia karta (zawodniczki są też w swoich grupach)
+  if (res.women && res.women.length) {
+    grid.appendChild(mkGroupCard(res.women, {
+      badge: "♀", title: "Ranking kobiet", color: WOMEN_COLOR, women: true,
+    }));
+  }
   area.appendChild(grid);
 }
 
-function mkGroupCard(g) {
-  const color = GROUP_COLORS[g.group] || RANKING_COLOR;
+// players: [{name, sum, counts, group, woman}]
+// opts: { badge, title, color, women }  — women=true → karta rankingu kobiet
+function mkGroupCard(players, opts) {
+  const color = opts.color;
   const card = document.createElement("div");
   card.className = "group-card";
   card.style.setProperty("--gc", color);
 
-  const n = g.players.length;
+  const n = players.length;
   card.innerHTML = `
     <div class="group-head">
       <div class="group-letter"></div>
@@ -670,10 +684,11 @@ function mkGroupCard(g) {
         <div class="group-count"></div>
       </div>
     </div>`;
-  card.querySelector(".group-letter").textContent = g.group;
-  card.querySelector(".group-title").textContent  = "Grupa " + g.group;
+  card.querySelector(".group-letter").textContent = opts.badge;
+  card.querySelector(".group-title").textContent  = opts.title;
   card.querySelector(".group-count").textContent  =
-    n + (n === 1 ? " gracz" : " graczy");
+    opts.women ? n + (n === 1 ? " zawodniczka" : (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14)) ? " zawodniczki" : " zawodniczek")
+               : n + (n === 1 ? " gracz" : " graczy");
 
   const scroll = document.createElement("div");
   scroll.className = "table-scroll";
@@ -686,7 +701,7 @@ function mkGroupCard(g) {
 
   // Miejsca z remisami: ta sama suma punktów = to samo miejsce
   let place = 0, prevSum = null;
-  g.players.forEach((p, i) => {
+  players.forEach((p, i) => {
     if (prevSum === null || p.sum !== prevSum) place = i + 1;
     prevSum = p.sum;
 
@@ -711,7 +726,11 @@ function mkGroupCard(g) {
     if (place <= 2) {
       const tag = document.createElement("span");
       tag.className = "title-tag t-" + place;
-      tag.textContent = place === 1 ? "Mistrz grupy" : "Wicemistrz";
+      const fem = opts.women || p.woman;
+      tag.textContent = opts.women
+        ? (place === 1 ? "Mistrzyni" : "Wicemistrzyni")
+        : place === 1 ? (fem ? "Mistrzyni grupy" : "Mistrz grupy")
+                      : (fem ? "Wicemistrzyni" : "Wicemistrz");
       tdName.appendChild(tag);
     }
     tr.appendChild(tdName);
@@ -724,7 +743,7 @@ function mkGroupCard(g) {
       const c = p.counts && p.counts[L];
       if (!c) return;
       const ch = document.createElement("span");
-      ch.className = "chip" + (L === g.group ? " own" : "");
+      ch.className = "chip" + (L === p.group ? " own" : "");
       ch.style.setProperty("--cc", GROUP_COLORS[L] || "#555");
       ch.title = `${c} ${occurrencesWord(c)} w grupie ${L}`;
       ch.innerHTML = `${L}<small>×${c}</small>`;
