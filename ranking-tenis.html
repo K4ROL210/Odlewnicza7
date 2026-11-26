@@ -146,6 +146,51 @@
   .pts-cell { font-weight:800; text-align:center; }
   .ratio-cell { text-align:center; color:var(--muted); font-size:13px; }
 
+  /* ── PRZEŁĄCZNIK WIDOKU (ogólny / grupowy) ── */
+  .view-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(0,0,0,0.05); border: 1px solid var(--border); }
+  .view-opt { border: none; background: transparent; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap; padding: 7px 14px; border-radius: 7px; color: var(--muted); transition: background .15s, color .15s; }
+  .view-opt:hover { color: var(--accent2); }
+  .view-opt.active { background: var(--accent-dk); color: #ffffff; }
+
+  /* ── RANKING GRUPOWY ── */
+  .groups-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; color: var(--muted); margin: -2px 0 16px; }
+  .status-badge { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; border-radius: 100px; }
+  .status-badge.final { background: rgba(250,180,0,0.18); color: #8a5a00; }
+  .status-badge.temp  { background: rgba(0,0,0,0.06); color: var(--muted); }
+  .rules-toggle { font: inherit; font-size: 13px; color: var(--accent-dk); background: none; border: none; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+  .rules-box { display: none; font-size: 13px; line-height: 1.6; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin: -6px 0 18px; }
+  .rules-box.open { display: block; }
+  .rules-box b { font-weight: 700; }
+
+  .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: 18px; align-items: start; }
+  .group-card { background: #ffffff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 2px 14px rgba(0,0,0,0.05); border-top: 4px solid var(--gc); }
+  .group-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--border); }
+  .group-letter { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--gc); color: #ffffff; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 20px; flex-shrink: 0; }
+  .group-title { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--accent2); }
+  .group-count { font-size: 12px; color: var(--muted); }
+
+  .grp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .grp-table th { padding: 9px 12px; text-align: left; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); background: rgba(0,0,0,0.02); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .grp-table th.c, .grp-table td.c { text-align: center; }
+  .grp-table th.r, .grp-table td.r { text-align: right; }
+  .grp-table td { padding: 9px 12px; border-bottom: 1px solid rgba(0,0,0,0.05); vertical-align: middle; }
+  .grp-table tr:last-child td { border-bottom: none; }
+  .grp-table tr.podium-1 td { background: rgba(250,180,0,0.09); }
+  .grp-table tr.podium-2 td { background: rgba(0,0,0,0.025); }
+  .grp-table .pname { display: block; line-height: 1.25; }
+  .title-tag { display: inline-block; margin-top: 2px; font-family: 'Montserrat', sans-serif; font-size: 9.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+  .title-tag.t-1 { color: #b8860b; }
+  .title-tag.t-2 { color: #7c7c7c; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { display: inline-flex; align-items: baseline; gap: 1px; font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; color: var(--cc); background: color-mix(in srgb, var(--cc) 12%, transparent); border: 1px solid transparent; white-space: nowrap; }
+  .chip.own { border-color: var(--cc); }
+  .chip small { font-size: 10px; font-weight: 600; opacity: .8; }
+  .grp-pts { font-weight: 800; white-space: nowrap; }
+  @media (max-width: 520px) {
+    .grp-table th, .grp-table td { padding: 8px 8px; }
+    .grp-table { font-size: 13px; }
+  }
+
   /* ── LOADING / ERROR ── */
   .state-box { text-align: center; padding: 60px 20px; color: var(--muted); }
   .state-box .icon { font-size: 48px; margin-bottom: 14px; }
@@ -254,13 +299,22 @@
   <div class="header">
     <div class="pill">🏓 Ranking — Tenis Stołowy</div>
     <h1>RANKING <span>LIGI</span></h1>
-    <p class="sub">Wspólny ranking wszystkich grup — wybierz sezon</p>
+    <p class="sub" id="pageSub">Wspólny ranking wszystkich grup — wybierz sezon</p>
   </div>
 
   <!-- Selektor sezonu -->
   <div class="selector-row" id="seasonRow" style="display:none">
     <span class="selector-label">Sezon:</span>
     <div id="seasonTabs" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+  </div>
+
+  <!-- Przełącznik widoku: ranking ogólny / grupowy -->
+  <div class="selector-row">
+    <span class="selector-label">Widok:</span>
+    <div class="view-switch" id="viewSwitch">
+      <button type="button" class="view-opt" data-view="ogolny">Ranking ogólny</button>
+      <button type="button" class="view-opt" data-view="grupy">Ranking grupowy</button>
+    </div>
   </div>
 
   <!-- Ręczne przeładowanie (omija cache serwera) -->
@@ -285,6 +339,10 @@
 // ══════════════════════════════════════════════════════════════
 let meta         = { seasons: [], latest: 1 };
 let activeSeason = null;
+
+// Widok: "ogolny" | "grupy" — zapamiętany w adresie (#grupy), żeby
+// dało się podesłać link prosto do rankingu grupowego.
+let activeView = (location.hash === "#grupy") ? "grupy" : "ogolny";
 
 // Przycisk „Przeładuj ranking" jest domyślnie ukryty — odblokowuje go
 // potrójne kliknięcie w logo „Odlewnicza" (patrz na dole skryptu).
@@ -346,6 +404,7 @@ async function api(params) {
 //  INIT
 // ══════════════════════════════════════════════════════════════
 async function init() {
+  showLoading();
   if (!RANKING_TENIS_URL) {
     document.getElementById("seasonRow").style.display = "none";
     document.getElementById("tableArea").innerHTML =
@@ -354,7 +413,6 @@ async function init() {
          Backend jest w przygotowaniu.</p></div>`;
     return;
   }
-  showLoading();
   try {
     const res = await api({ action: "meta" });
     if (!res.ok) { showError(res.error); return; }
@@ -407,14 +465,19 @@ async function loadRanking(silent = false, fresh = false) {
   if (!silent) showLoading();
   renderSeasonTabs();
 
+  const view   = activeView;
+  const season = activeSeason;
   try {
     const res = await api({
-      action: "ranking",
-      season: activeSeason,
+      action: view === "grupy" ? "groups" : "ranking",
+      season: season,
       ...(fresh ? { fresh: 1 } : {}),
     });
+    // Użytkownik zdążył przełączyć widok/sezon — ignorujemy starą odpowiedź
+    if (view !== activeView || season !== activeSeason) return;
     if (!res.ok) { if (!silent) showError(res.error); return; }
-    renderTable(res.rows, res.headers);
+    if (view === "grupy") renderGroups(res);
+    else                  renderTable(res.rows, res.headers);
     updateRefreshRow();
   } catch (e) {
     if (!silent) showError("Błąd pobierania danych: " + e.message);
@@ -528,6 +591,218 @@ function renderTable(rows, headers) {
   area.appendChild(title);
   area.appendChild(card);
 }
+
+// ══════════════════════════════════════════════════════════════
+//  RANKING GRUPOWY
+// ══════════════════════════════════════════════════════════════
+const GROUP_COLORS = {
+  A: "#2f7d5c", B: "#2563eb", C: "#c96f00",
+  D: "#7c3aed", E: "#be185d", F: "#4b5563",
+};
+const WOMEN_COLOR = "#d6336c";
+const GROUP_ORDER = ["A", "B", "C", "D", "E", "F"];
+let rulesOpen = false;
+
+function fmtPts(v) {
+  const n = Number(v);
+  if (!isFinite(n)) return String(v ?? "");
+  return Number.isInteger(n) ? String(n) : n.toFixed(2);
+}
+
+function occurrencesWord(n) {
+  if (n === 1) return "występ";
+  const d = n % 10, dd = n % 100;
+  return (d >= 2 && d <= 4 && !(dd >= 12 && dd <= 14)) ? "występy" : "występów";
+}
+
+function renderGroups(res) {
+  const area = document.getElementById("tableArea");
+
+  if (!res.ready || !res.groups || res.groups.length === 0) {
+    area.innerHTML = `<div class="state-box"><div class="icon">🗂️</div>
+      <p>Ranking grupowy dla tego sezonu nie jest jeszcze gotowy.</p></div>`;
+    return;
+  }
+
+  area.innerHTML = "";
+  area.appendChild(mkSectionTitle("Ranking grupowy", RANKING_COLOR));
+
+  // Status + zasady
+  const note = document.createElement("div");
+  note.className = "groups-note";
+  const badge = document.createElement("span");
+  badge.className = "status-badge " + (res.final ? "final" : "temp");
+  badge.textContent = res.final ? "Klasyfikacja końcowa" : "Klasyfikacja tymczasowa";
+  note.appendChild(badge);
+  if (res.roundsPlayed) {
+    const sp = document.createElement("span");
+    sp.textContent = `po ${res.roundsPlayed} z ${res.roundsTotal} kolejek`;
+    note.appendChild(sp);
+  }
+  const tgl = document.createElement("button");
+  tgl.type = "button";
+  tgl.className = "rules-toggle";
+  tgl.textContent = "Jak przypisujemy graczy do grup?";
+  note.appendChild(tgl);
+  area.appendChild(note);
+
+  const rules = document.createElement("div");
+  rules.className = "rules-box" + (rulesOpen ? " open" : "");
+  rules.innerHTML =
+    `Każdy gracz trafia do <b>jednej grupy</b> — tej, która wypada <b>średnio</b> ze wszystkich jego występów
+     w sezonie (A=1, B=2, C=3…; wynik zaokrąglamy, a dokładnie „pół na pół" przechodzi do niższej grupy).
+     Przykład: 7× A, 5× B, 1× C → średnia 1,54 → <b>grupa B</b>.<br>
+     O kolejności w grupie decyduje <b>suma punktów z rankingu ogólnego</b> (8 najlepszych kolejek z 12) —
+     liczą się punkty ze wszystkich występów, niezależnie od grupy.
+     Pierwsze miejsce to <b>mistrz grupy</b>, drugie — <b>wicemistrz</b>.<br>
+     <b>Ranking kobiet</b> to dodatkowa klasyfikacja wszystkich zawodniczek (wg tej samej sumy punktów) —
+     każda zawodniczka jest też klasyfikowana w swojej grupie.`;
+  area.appendChild(rules);
+  tgl.addEventListener("click", () => {
+    rulesOpen = !rulesOpen;
+    rules.classList.toggle("open", rulesOpen);
+  });
+
+  // Karty grup
+  const grid = document.createElement("div");
+  grid.className = "groups-grid";
+  res.groups.forEach(g => grid.appendChild(mkGroupCard(g.players, {
+    badge: g.group, title: "Grupa " + g.group,
+    color: GROUP_COLORS[g.group] || RANKING_COLOR,
+  })));
+  // Ranking kobiet — ostatnia karta (zawodniczki są też w swoich grupach)
+  if (res.women && res.women.length) {
+    grid.appendChild(mkGroupCard(res.women, {
+      badge: "♀", title: "Ranking kobiet", color: WOMEN_COLOR, women: true,
+    }));
+  }
+  area.appendChild(grid);
+}
+
+// players: [{name, sum, counts, group, woman}]
+// opts: { badge, title, color, women }  — women=true → karta rankingu kobiet
+function mkGroupCard(players, opts) {
+  const color = opts.color;
+  const card = document.createElement("div");
+  card.className = "group-card";
+  card.style.setProperty("--gc", color);
+
+  const n = players.length;
+  card.innerHTML = `
+    <div class="group-head">
+      <div class="group-letter"></div>
+      <div>
+        <div class="group-title"></div>
+        <div class="group-count"></div>
+      </div>
+    </div>`;
+  card.querySelector(".group-letter").textContent = opts.badge;
+  card.querySelector(".group-title").textContent  = opts.title;
+  card.querySelector(".group-count").textContent  =
+    opts.women ? n + (n === 1 ? " zawodniczka" : (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14)) ? " zawodniczki" : " zawodniczek")
+               : n + (n === 1 ? " gracz" : " graczy");
+
+  const scroll = document.createElement("div");
+  scroll.className = "table-scroll";
+  const table = document.createElement("table");
+  table.className = "grp-table";
+  table.innerHTML = `<thead><tr>
+      <th class="c">#</th><th>Gracz</th><th>Występy</th><th class="r">Punkty</th>
+    </tr></thead>`;
+  const tbody = document.createElement("tbody");
+
+  // Miejsca z remisami: ta sama suma punktów = to samo miejsce
+  let place = 0, prevSum = null;
+  players.forEach((p, i) => {
+    if (prevSum === null || p.sum !== prevSum) place = i + 1;
+    prevSum = p.sum;
+
+    const tr = document.createElement("tr");
+    if (place <= 2) tr.className = "podium-" + place;
+
+    // Miejsce
+    const tdPos = document.createElement("td");
+    tdPos.className = "c";
+    const pos = document.createElement("span");
+    pos.className = ({ 1: "pos-1", 2: "pos-2", 3: "pos-3" })[place] || "pos-n";
+    pos.textContent = place === 1 ? "🥇" : place === 2 ? "🥈" : place;
+    tdPos.appendChild(pos);
+    tr.appendChild(tdPos);
+
+    // Gracz + tytuł
+    const tdName = document.createElement("td");
+    const nm = document.createElement("span");
+    nm.className = "pname " + (({ 1: "t1", 2: "t2" })[place] || "");
+    nm.textContent = p.name;
+    tdName.appendChild(nm);
+    if (place <= 2) {
+      const tag = document.createElement("span");
+      tag.className = "title-tag t-" + place;
+      const fem = opts.women || p.woman;
+      tag.textContent = opts.women
+        ? (place === 1 ? "Mistrzyni" : "Wicemistrzyni")
+        : place === 1 ? (fem ? "Mistrzyni grupy" : "Mistrz grupy")
+                      : (fem ? "Wicemistrzyni" : "Wicemistrz");
+      tdName.appendChild(tag);
+    }
+    tr.appendChild(tdName);
+
+    // Występy — chipy A7 B5 C1
+    const tdApps = document.createElement("td");
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    GROUP_ORDER.forEach(L => {
+      const c = p.counts && p.counts[L];
+      if (!c) return;
+      const ch = document.createElement("span");
+      ch.className = "chip" + (L === p.group ? " own" : "");
+      ch.style.setProperty("--cc", GROUP_COLORS[L] || "#555");
+      ch.title = `${c} ${occurrencesWord(c)} w grupie ${L}`;
+      ch.innerHTML = `${L}<small>×${c}</small>`;
+      chips.appendChild(ch);
+    });
+    tdApps.appendChild(chips);
+    tr.appendChild(tdApps);
+
+    // Punkty
+    const tdPts = document.createElement("td");
+    tdPts.className = "r grp-pts";
+    tdPts.style.color = color;
+    tdPts.textContent = fmtPts(p.sum);
+    tr.appendChild(tdPts);
+
+    tbody.appendChild(tr);
+  });
+
+  table.appendChild(tbody);
+  scroll.appendChild(table);
+  card.appendChild(scroll);
+  return card;
+}
+
+// ── Przełącznik widoku ───────────────────────────────────────
+function renderViewSwitch() {
+  document.querySelectorAll("#viewSwitch .view-opt").forEach(b => {
+    b.classList.toggle("active", b.dataset.view === activeView);
+  });
+  const sub = document.getElementById("pageSub");
+  if (sub) sub.textContent = activeView === "grupy"
+    ? "Mistrzowie i wicemistrzowie każdej grupy — wybierz sezon"
+    : "Wspólny ranking wszystkich grup — wybierz sezon";
+}
+
+(function () {
+  renderViewSwitch();
+  document.querySelectorAll("#viewSwitch .view-opt").forEach(b => {
+    b.addEventListener("click", () => {
+      if (b.dataset.view === activeView) return;
+      activeView = b.dataset.view;
+      history.replaceState(null, "", activeView === "grupy" ? "#grupy" : location.pathname + location.search);
+      renderViewSwitch();
+      if (activeSeason) loadRanking();
+    });
+  });
+})();
 
 // ══════════════════════════════════════════════════════════════
 //  POMOCNICZE
