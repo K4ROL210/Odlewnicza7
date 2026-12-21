@@ -870,6 +870,17 @@
   }
   footer a.privacy-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   footer a.privacy-link:hover { color: var(--accent-dk); }
+
+  /* ── WYDARZENIE SPECJALNE ── */
+  .card.card-special {
+    background: linear-gradient(180deg, #fffbe6 0%, #fff4c2 100%);
+    border: 2px solid #f5c400;
+  }
+  .special-info {
+    text-align: center; padding: 18px 12px; font-size: 13px; line-height: 1.55; color: #6b4e00;
+  }
+  .special-info b { color: #1a1200; }
+  .special-weekday { color: #8a6500; text-transform: capitalize; }
 </style>
 </head>
 <body>
@@ -985,6 +996,8 @@
   <div id="adminBar" class="gated"></div>
   <div class="section-heading gated">Tenis stołowy</div>
   <div class="grid grid-tenis gated" id="gridTenis"></div>
+  <div class="section-heading gated">⭐ Wydarzenie specjalne</div>
+  <div class="grid grid-tenis gated" id="gridSpecial"></div>
 
   <footer><a class="privacy-link" href="polityka-prywatnosci.html">Polityka prywatności (RODO)</a> · Made by Karol Kreczmański</footer>
 </div>
@@ -1003,15 +1016,6 @@ const SECTIONS = [
     group:  "tenis",
     dow:    3,
     panelUrl: "https://script.google.com/macros/s/AKfycbwCGx8QaRz0gAs0ps4gj-d_6vwyxMplll_P4r0yzgf8TWPf-NxeErOnMGg8aIX3qRf67A/exec?liga=pingpong",
-  },
-  {
-    key:    "sob_tenis",
-    label:  "WYDARZENIE SPECJALNE",
-    sub:    "",
-    level:  "Zapisy otwarte",
-    color:  "#fab400",
-    group:  "tenis",
-    dow:    6,
   },
 ];
 
@@ -1041,7 +1045,45 @@ function formatPL(d) {
 
 for (const sec of SECTIONS) { sec.date = getNextDow(sec.dow); }
 
-function sectionOf(key) { return SECTIONS.find(s => s.key === key); }
+// ── WYDARZENIE SPECJALNE ──────────────────────────────────────────
+// Data NIE jest liczona z dnia tygodnia: zapisy otwiera panel REJESTR (zakładka
+// „⭐ WYDARZENIE SPECJALNE" → Gr. A z ręcznie wpisaną datą). Strona pyta skrypt
+// zapisów o daty otwartych wydarzeń i bierze najbliższe (do CUTOFF_HOUR w dniu wydarzenia).
+const SPECIAL = {
+  key:     "spec_tenis",
+  kind:    "tenis",
+  label:   "WYDARZENIE SPECJALNE",
+  sub:     "",
+  level:   "Nie liczy się do rankingu",
+  color:   "#e0a800",
+  special: true,
+  date:    null,
+};
+const DNI_PL = ["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"];
+
+function sectionOf(key) {
+  return SECTIONS.find(s => s.key === key) || (key === SPECIAL.key ? SPECIAL : undefined);
+}
+
+async function loadSpecial() {
+  state.loading[SPECIAL.key] = true; render();
+  try {
+    const res = await api({ action: "specialEvent", kind: SPECIAL.kind });
+    if (res.ok) {
+      const todayKey = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+      const hour = parseInt(new Date().toLocaleString("pl-PL", { hour: "2-digit", hour12: false, timeZone: "Europe/Warsaw" }));
+      const next = (res.dates || []).find(d => d > todayKey || (d === todayKey && hour < CUTOFF_HOUR));
+      if (next) {
+        const [y, m, d] = next.split("-").map(Number);
+        SPECIAL.date = new Date(y, m - 1, d);
+      } else {
+        SPECIAL.date = null;
+      }
+    }
+  } catch (e) {}
+  state.loading[SPECIAL.key] = false;
+  if (SPECIAL.date) await loadSection(SPECIAL); else render();
+}
 
 let state = {
   lists:         {},
@@ -1131,7 +1173,7 @@ function render() {
   renderTodayDate();
   renderGate();
   if (!state.viewUnlocked) return;
-  renderTopBar(); renderLoginBox(); renderAdminBar(); renderGrid(); renderAddListModal();
+  renderTopBar(); renderLoginBox(); renderAdminBar(); renderGrid(); renderSpecialGrid(); renderAddListModal();
 }
 
 function renderGate() {
@@ -1183,6 +1225,7 @@ async function tryUnlock() {
     state.gateInput = ""; state.gateErr = false;
     render();
     Promise.all(SECTIONS.map(loadSection));
+    loadSpecial();
     loadAllowedPlayers();
   } else {
     state.gateErr = true;
@@ -1252,6 +1295,13 @@ function renderGrid() {
     const target = (sec.group === "tenis" ? gridTenis : gridSquash) || gridTenis || gridSquash;
     if (target) target.appendChild(mkCard(sec));
   }
+}
+
+function renderSpecialGrid() {
+  const gs = document.getElementById("gridSpecial");
+  if (!gs) return;
+  gs.innerHTML = "";
+  gs.appendChild(mkCard(SPECIAL));
 }
 
 // ── Modal: dodaj do listy graczy ──────────────────────────────
@@ -1337,14 +1387,38 @@ async function confirmAddToList() {
 }
 
 // ── mkCard ──────────────────────────────────────────────────────
+function mkSpecialEmptyCard(sec) {
+  const card = document.createElement("div");
+  card.className = "card card-special";
+  card.style.setProperty("--accent", sec.color);
+  const loading = state.loading[sec.key];
+  card.innerHTML = `
+    <div class="card-head"><div class="card-head-text">
+      <div class="day-label">${sec.label}</div>
+      <span class="level-badge" style="background:${sec.color}22;color:#1a1200;border:1px solid ${sec.color}80;">${sec.level}</span>
+    </div></div>
+    <div class="player-list">${loading
+      ? '<div class="loading-txt"><span class="spinner"></span></div>'
+      : `<div class="special-info">Brak zaplanowanego wydarzenia.<br>
+           Data i zapisy pojawią się tutaj, gdy wydarzenie zostanie utworzone w panelu
+           (zakładka <b>⭐ WYDARZENIE SPECJALNE</b> → <b>Gr. A</b> z datą wydarzenia).
+           Dopiero wtedy można wpisywać graczy.</div>`}</div>
+    <div class="input-row closed">
+      <input class="field" type="text" placeholder="Zapisy jeszcze nieotwarte" disabled />
+      <button class="add-btn" style="background:${sec.color}" disabled>+</button>
+    </div>`;
+  return card;
+}
+
 function mkCard(sec) {
+  if (sec.special && !sec.date) return mkSpecialEmptyCard(sec);
   const players  = state.lists[sec.key] || [];
   const loading  = state.loading[sec.key];
   const saving   = state.saving[sec.key];
   const isClosed = state.locked[sec.key];
 
   const card = document.createElement("div");
-  card.className = "card";
+  card.className = "card" + (sec.special ? " card-special" : "");
   card.style.setProperty("--accent", sec.color);
 
   const headDiv = document.createElement("div");
@@ -1364,7 +1438,11 @@ function mkCard(sec) {
 
   const dateEl = document.createElement("div");
   dateEl.className = "date-label";
-  dateEl.textContent = formatPL(sec.date);
+  if (sec.special) {
+    dateEl.innerHTML = `<span class="special-weekday">${DNI_PL[sec.date.getDay()]}</span> · ${formatPL(sec.date)}`;
+  } else {
+    dateEl.textContent = formatPL(sec.date);
+  }
 
   textDiv.appendChild(dayEl);
   if (sec.sub) {
@@ -1531,6 +1609,8 @@ function mkCard(sec) {
         render();
       });
       errDiv.appendChild(addListBtn);
+    } else if (err === "NO_EVENT") {
+      errDiv.textContent = "⚠️ To wydarzenie zostało usunięte w panelu — odśwież stronę.";
     } else {
       errDiv.textContent = "⚠️ " + err;
     }

@@ -341,15 +341,23 @@
 
   const DAY_CONFIG = {
      sr:      { label: "Środa",   color: "#2f7d5c" },
-     turniej: { label: "WYDARZENIE SPECJALNE", color: "#fab400" },
   };
 
-  const DAY_ORDER = ["sr", "turniej"]; // kolejność zakładek
+  const DAY_ORDER = ["sr"]; // kolejność zakładek
+  // Wydarzenia specjalne = „sezon" nr 1 na liście sezonów (jak w squashu)
+  const SPECIAL_SEASON = 1;
+  const SPECIAL_COLOR  = "#e0a800";
+  // Kolor akcentu: żółty dla wydarzeń specjalnych, inaczej kolor dnia
+  function accentColor() {
+    if (state.activeSeason === SPECIAL_SEASON) return SPECIAL_COLOR;
+    return DAY_CONFIG[state.activeDay]?.color || "#2f7d5c";
+  }
 
   // Numer sezonu = ROK*10 + PORA_ROKU (1=Zima,2=Wiosna,3=Lato,4=Jesień)
   // — patrz komentarz w Kod wyniki.gs. Etykieta liczona automatycznie.
   const SEASON_QUARTERS = ["", "Zima", "Wiosna", "Lato", "Jesień"];
   function seasonLabel(season) {
+    if (season === SPECIAL_SEASON) return "WYDARZENIA SPECJALNE";
     const year = Math.floor(season / 10);
     const q = season % 10;
     return (SEASON_QUARTERS[q] || "Sezon") + " " + year;
@@ -624,7 +632,7 @@ function renderSeasonTabs() {
 
   const seasons = [...state.meta[state.activeDay].seasons].sort((a,b) => b - a);
   const latest  = state.meta[state.activeDay].latest;
-  const color   = DAY_CONFIG[state.activeDay]?.color || "#2f7d5c";
+  const color   = accentColor();
 
   for (const s of seasons) {
     const btn = document.createElement("button");
@@ -632,7 +640,7 @@ function renderSeasonTabs() {
       + (s === state.activeSeason ? " active" : "")
       + (s === latest ? " latest" : "");
     btn.textContent = seasonLabel(s);
-    if (s === state.activeSeason) btn.style.background = color;
+    if (s === state.activeSeason) btn.style.background = (s === SPECIAL_SEASON ? SPECIAL_COLOR : color);
     btn.addEventListener("click", async () => {
       state.activeSeason = s;
       state.activeRound  = null;
@@ -696,22 +704,22 @@ async function loadRounds(fresh = false, keep = false) {
 //  RENDER: przyciski kolejek
 // ══════════════════════════════════════════════════════════════
 // Własne nazwy przycisków kolejek (tylko wyświetlanie — numer kolejki w danych bez zmian).
-// Format: { dayKey: { numerKolejki: "Napis" } }
+// Format: { numerSezonu: { numerKolejki: "Napis" } }
 const ROUND_LABELS = {
-  turniej: { 1: "TURNIEJ" },
+  1: { 1: "TURNIEJ" }, // wydarzenia specjalne: kolejka 1 = turniej z 19.09
 };
 
 function renderRoundTabs() {
   const row   = document.getElementById("roundRow");
   const el    = document.getElementById("roundTabs");
-  const color = DAY_CONFIG[state.activeDay]?.color || "#2f7d5c";
+  const color = accentColor();
   el.innerHTML = "";
   row.style.display = "flex";
 
   for (const r of state.rounds) {
     const btn = document.createElement("button");
     btn.className = "round-btn" + (r.round === state.activeRound ? " active" : "");
-    const label = ROUND_LABELS[state.activeDay]?.[r.round] ?? r.round;
+    const label = ROUND_LABELS[state.activeSeason]?.[r.round] ?? r.round;
     btn.innerHTML = `<span class="r-num">${label}</span><span class="r-date">${r.date}</span>`;
     if (r.round === state.activeRound) btn.style.background = color;
     btn.addEventListener("click", async () => {
@@ -731,7 +739,7 @@ function renderRoundTabs() {
 function renderGroupTabs(groups) {
   const row   = document.getElementById("groupRow");
   const el    = document.getElementById("groupTabs");
-  const color = DAY_CONFIG[state.activeDay]?.color || "#2f7d5c";
+  const color = accentColor();
   el.style.display = "flex"; el.style.gap = "6px";
   el.innerHTML = "";
 
@@ -812,7 +820,7 @@ async function loadResults(silent = false, fresh = false) {
 // ══════════════════════════════════════════════════════════════
 function renderResults(data) {
   const area  = document.getElementById("contentArea");
-  const color = DAY_CONFIG[state.activeDay]?.color || "#2f7d5c";
+  const color = accentColor();
 
   // Pomiń przerysowanie, gdy dane są identyczne — bez migotania i bez gubienia
   // pozycji przewinięcia tabel przy auto-odświeżaniu co kilka sekund.
